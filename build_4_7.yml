@@ -1,0 +1,37 @@
+name: Build Godot 4.7 Offline HTML
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Download Godot 4.7 source
+        uses: actions/checkout@v4
+        with:
+          ref: 4.7
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install --upgrade pip setuptools
+          python -m pip install -r requirements.txt
+          echo "$VIRTUAL_ENV/bin" >> $GITHUB_PATH
+          echo "VIRTUAL_ENV=$VIRTUAL_ENV" >> $GITHUB_ENV
+          sudo apt update
+          sudo apt install -y parallel libwebp7 imagemagick
+
+      - name: Build HTML documentation
+        run: |
+          make SPHINXOPTS='--color -j 4' html
+
+      - name: Upload HTML documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: Godot-4.7-HTML-Completo
+          path: _build/html/
+          retention-days: 15
